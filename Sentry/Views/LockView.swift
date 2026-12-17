@@ -36,7 +36,7 @@ struct LockView: View {
     }
     
     var body: some View {
-        let isSystem = settings.lockBehavior == .system
+        let isSystem = lockManager.isSystemLock
         
         ZStack {
             if isSystem {
@@ -274,7 +274,7 @@ struct LockView: View {
         }
         .padding(16)
         .frame(maxWidth: 640)
-        .applyProgressCardBackground(isSystemLock: settings.lockBehavior == .system)
+        .applyProgressCardBackground(isSystemLock: lockManager.isSystemLock)
         .shadow(color: Color.black.opacity(0.3), radius: 10, x: 0, y: 5)
         .transition(
             .move(edge: .bottom).combined(with: .opacity)

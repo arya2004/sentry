@@ -27,6 +27,7 @@ class LockManager: ObservableObject {
     
     private var windows: [NSScreen: NSWindow] = [:]
     private var frost: FrostInputFilter?
+    private(set) var isSystemLock = false
     private var lockActivity: NSObjectProtocol?
     private var caffeineActivity: NSObjectProtocol?
     
@@ -82,6 +83,7 @@ class LockManager: ObservableObject {
             if self.frost != nil { self.unlock() }
             if SettingsManager.shared.lockBehavior == .system {
                 guard !self.isLocked else { return }
+                self.isSystemLock = true
                 self.isLocked = true
                 
                 // Delay window presentation to ensure macOS lockscreen transition has fully finished
@@ -107,7 +109,7 @@ class LockManager: ObservableObject {
     @objc private func systemScreenDidUnlock() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            if SettingsManager.shared.lockBehavior == .system {
+            if self.isSystemLock {
                 self.unlock()
             }
         }
@@ -116,7 +118,7 @@ class LockManager: ObservableObject {
     @objc private func windowDidBecomeKey(_ notification: Notification) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self, self.isLocked, !self.isStarting else { return }
-            if self.frost != nil || SettingsManager.shared.lockBehavior == .custom {
+            if self.frost == nil && !self.isSystemLock {
                 self.authenticate()
             }
         }
@@ -128,7 +130,7 @@ class LockManager: ObservableObject {
     }
     
     private func createPanel(for screen: NSScreen) -> NSPanel {
-        let isSystem = SettingsManager.shared.lockBehavior == .system
+        let isSystem = isSystemLock
         let frame: NSRect
         if isSystem {
             frame = screen.frame.insetBy(dx: screen.frame.width * 0.2, dy: screen.frame.height * 0.2)
@@ -171,7 +173,7 @@ class LockManager: ObservableObject {
             }
         }
         
-        let isSystem = SettingsManager.shared.lockBehavior == .system
+        let isSystem = isSystemLock
         NSScreen.screens.forEach { screen in
             var panel: NSWindow! = windows[screen]
             
@@ -203,17 +205,6 @@ class LockManager: ObservableObject {
         let prompt = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
         guard AXIsProcessTrustedWithOptions(prompt as CFDictionary) else { return }
 
-        let defaults = UserDefaults.standard
-        if !defaults.bool(forKey: "hasSeenFrostTouchID") {
-            let alert = NSAlert()
-            alert.messageText = "Start Frost Mode?"
-            alert.informativeText = "Your screen stays visible and the pointer moves. Typing, clicks and scrolling are blocked. Rest your finger on Touch ID to unlock directly. If Touch ID is unavailable or canceled, press Option–Shift–F for your usual lock screen or Control–Command–Q to lock macOS."
-            alert.addButton(withTitle: "Start Frost")
-            alert.addButton(withTitle: "Cancel")
-            guard alert.runModal() == .alertFirstButtonReturn else { return }
-        }
-
-        guard !isLocked else { return }
         let filter = FrostInputFilter { [weak self] action in
             guard let self, self.frost != nil else { return }
             if action == .lockMac {
@@ -232,46 +223,31 @@ class LockManager: ObservableObject {
             return
         }
         frost = filter
-        defaults.set(true, forKey: "hasSeenFrostTouchID")
-        lock()
+        beginLockActivity()
+        isLocked = true
     }
 
     func lock() {
         guard !isLocked else { return }
-        if frost == nil && SettingsManager.shared.lockBehavior == .system {
-            lockmacOS()
-            return
-        }
-
-        checkBiometricAvailability()
-        beginLockActivity()
-        if frost == nil { showOverlay() }
-
-        isLocked = true
-        isStarting = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self, weak filter = frost] in
-            guard let self, self.isLocked, self.isStarting, self.frost === filter else { return }
-            self.isStarting = false
-            self.authenticate()
-        }
-    }
-
-    // Password entry needs the regular lock screen because Frost blocks typing.
-    private func showRecoveryLock() {
-        guard let frost else { return }
         if SettingsManager.shared.lockBehavior == .system {
             lockmacOS()
             return
         }
-        invalidateAuthContext()
-        isStarting = false
+        beginLockActivity()
+        isLocked = true
+        showOverlay()
+    }
+
+    private func showRecoveryLock() {
+        guard let frost else { return }
         self.frost = nil
         showOverlay()
         frost.stop()
-        authenticate()
     }
 
     private func showOverlay() {
+        isStarting = true
+        checkBiometricAvailability()
         let options: NSApplication.PresentationOptions = [
             .hideDock,
             .hideMenuBar,
@@ -293,6 +269,12 @@ class LockManager: ObservableObject {
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 window.animator().alphaValue = 1
             }
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, self.isLocked, self.isStarting else { return }
+            self.isStarting = false
+            self.authenticate()
         }
     }
 
@@ -319,7 +301,7 @@ class LockManager: ObservableObject {
         
         isStarting = false
         invalidateAuthContext()
-        if frost != nil || SettingsManager.shared.lockBehavior == .system {
+        if frost != nil || isSystemLock {
             self.finishUnlock()
         } else {
             
@@ -336,7 +318,8 @@ class LockManager: ObservableObject {
     }
     
     private func finishUnlock() {
-        if frost == nil && SettingsManager.shared.lockBehavior == .system {
+        if isSystemLock {
+            isSystemLock = false
             self.releaseAssertion(&self.lockAssertionID)
         } else {
             if let activity = lockActivity {
@@ -361,7 +344,8 @@ class LockManager: ObservableObject {
         }
     }
     
-    func authenticate() {
+    private func authenticate() {
+        guard isLocked, frost == nil, !isSystemLock else { return }
         let context = LAContext()
         self.invalidateAuthContext()
         self.authContext = context
@@ -380,8 +364,6 @@ class LockManager: ObservableObject {
         
         if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
             context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason, reply: completion)
-        } else if frost != nil {
-            showRecoveryLock()
         } else {
             context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason, reply: completion)
         }
@@ -464,9 +446,9 @@ class LockManager: ObservableObject {
 
 class LockPanel: NSPanel {
     override var canBecomeKey: Bool {
-        return SettingsManager.shared.lockBehavior == .custom
+        return !LockManager.shared.isSystemLock
     }
     override var canBecomeMain: Bool {
-        return SettingsManager.shared.lockBehavior == .custom
+        return !LockManager.shared.isSystemLock
     }
 }
