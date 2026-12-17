@@ -31,6 +31,7 @@
 
 ## Features
 
+- **Frost Mode** - Keeps your desktop live and the pointer moving while blocking typing, clicks, drags and scrolling.
 - **Caffeine Mode & System Sleep Prevention** - Prevents display sleep and optionally disables system CPU sleep (`pmset -a disablesleep 1`) natively without `sudo` privileges, keeping your long-running tasks active.
 - **Interactive Onboarding Welcome Guide** - Smooth 2-screen welcome flow showcasing core features with quick interactive setup buttons.
 - **Redesigned Settings & Aesthetic UI** - Modern translucent window styling with compact category tabs, live toggles, and terminal code snippets.
@@ -58,6 +59,17 @@ Sentry works silently in the background with customizable global shortcuts. By d
 | **Option + Shift + K** | Toggles **Caffeine Mode**. |
 
 > **Note:** You can easily record new custom shortcuts or reset defaults via Sentry's interactive shortcut recorder in Settings.
+
+## Frost Mode
+
+Choose **Frost Mode** from the Sentry menu. If macOS asks for permission, enable Sentry under **System Settings → Privacy & Security → Accessibility**, then choose Frost Mode again. The first time you start Frost, Sentry shows the exit shortcut.
+
+While Frost is active, the display stays awake. Apps keep updating, the pointer moves normally, and there’s no overlay or change to the menu bar icon. Everyone can still read your screen and incoming notifications.
+
+- Press **Option + Shift + F** to bring up your configured Sentry lock screen, then authenticate as usual. This shortcut is fixed and only works during Frost.
+- Press **Control + Command + Q** to lock macOS directly.
+
+Frost is intended to prevent casual input. macOS can bypass app-level input filters, and quitting Sentry removes the filter. Use the macOS lock screen when you need privacy or security.
 
 ## CLI Integration
 

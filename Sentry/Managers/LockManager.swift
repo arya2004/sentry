@@ -6,6 +6,7 @@
 //
 
 import Cocoa
+import ApplicationServices
 import LocalAuthentication
 import SwiftUI
 import Combine
@@ -25,6 +26,7 @@ class LockManager: ObservableObject {
     }
     
     private var windows: [NSScreen: NSWindow] = [:]
+    private var frost: FrostInputFilter?
     private var lockActivity: NSObjectProtocol?
     private var caffeineActivity: NSObjectProtocol?
     
@@ -77,6 +79,7 @@ class LockManager: ObservableObject {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             
+            self.stopFrost()
             if SettingsManager.shared.lockBehavior == .system {
                 guard !self.isLocked else { return }
                 self.isLocked = true
@@ -187,22 +190,74 @@ class LockManager: ObservableObject {
         }
     }
     
+    private func beginLockActivity() {
+        guard lockActivity == nil else { return }
+        lockActivity = ProcessInfo.processInfo.beginActivity(
+            options: [.idleDisplaySleepDisabled, .idleSystemSleepDisabled],
+            reason: "Sentry Lock Screen"
+        )
+    }
+
+    func startFrost() {
+        guard !isLocked, frost == nil else { return }
+        let prompt = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+        guard AXIsProcessTrustedWithOptions(prompt as CFDictionary) else { return }
+
+        let defaults = UserDefaults.standard
+        if !defaults.bool(forKey: "hasSeenFrost") {
+            let alert = NSAlert()
+            alert.messageText = "Start Frost Mode?"
+            alert.informativeText = "Your screen stays visible and the pointer moves. Typing, clicks and scrolling are blocked. Press Option–Shift–F to show your usual lock screen and authenticate, or Control–Command–Q to lock macOS."
+            alert.addButton(withTitle: "Start Frost")
+            alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+
+        guard !isLocked, frost == nil else { return }
+        let filter = FrostInputFilter { [weak self] action in
+            guard let self, self.frost != nil else { return }
+            if action == .lockMac || SettingsManager.shared.lockBehavior == .system {
+                // Keep filtering until macOS confirms the session is locked.
+                self.lockmacOS()
+            } else {
+                self.stopFrost()
+                self.lock()
+            }
+        }
+        do {
+            try filter.start()
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Frost Mode couldn’t start"
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+            return
+        }
+        frost = filter
+        beginLockActivity()
+        defaults.set(true, forKey: "hasSeenFrost")
+    }
+
+    private func stopFrost() {
+        guard let frost else { return }
+        frost.stop()
+        self.frost = nil
+        if let lockActivity {
+            ProcessInfo.processInfo.endActivity(lockActivity)
+            self.lockActivity = nil
+        }
+    }
+
     func lock() {
-        guard !isLocked else { return }
+        guard !isLocked, frost == nil else { return }
         
         if SettingsManager.shared.lockBehavior == .system {
             lockmacOS()
         } else {
             checkBiometricAvailability()
             
-            // Start lock activity if not already active or if separate from caffeine
-            if lockActivity == nil {
-                lockActivity = ProcessInfo.processInfo.beginActivity(
-                    options: [.idleDisplaySleepDisabled, .idleSystemSleepDisabled],
-                    reason: "Sentry Lock Screen"
-                )
-            }
-            
+            beginLockActivity()
+
             let options: NSApplication.PresentationOptions = [
                 .hideDock,
                 .hideMenuBar,

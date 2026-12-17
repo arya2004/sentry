@@ -53,6 +53,10 @@ struct SentryApp: App {
                 }
                 .shortcutFromConfig(ShortcutHelper.loadIfSet(forKey: .lock))
 
+                Button("Frost Mode") {
+                    lockManager.startFrost()
+                }
+
                 Button(
                     action: {
                         lockManager.caffeineMode.toggle()
