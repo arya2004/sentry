@@ -334,12 +334,12 @@ struct SettingsView: View {
                     Spacer()
 
                     Button(action: {
-                        updater.checkForUpdates()
+                        updater.showReleases()
                     }) {
                         HStack(spacing: 6) {
                             Image(systemName: "arrow.triangle.2.circlepath")
                                 .font(.system(size: 12, weight: .semibold))
-                            Text("Check for Updates")
+                            Text("View Releases")
                                 .font(.system(size: 12, weight: .semibold))
                         }
                         .foregroundColor(.white)
@@ -351,7 +351,6 @@ struct SettingsView: View {
                         )
                     }
                     .buttonStyle(.plain)
-                    .disabled(!updater.canCheckForUpdates)
                 }
             }
             .padding(14)

@@ -11,15 +11,15 @@
 
 <div align="center">
 
-[![GitHub License](https://img.shields.io/github/license/monuk7735/sentry)](LICENSE)
-  [![Downloads](https://img.shields.io/github/downloads/monuk7735/sentry/total.svg)](https://github.com/monuk7735/sentry/releases)
-  [![Issues](https://img.shields.io/github/issues/monuk7735/sentry.svg)](https://github.com/monuk7735/sentry/issues)
-  [![Pull Requests](https://img.shields.io/github/issues-pr/monuk7735/sentry.svg)](https://github.com/monuk7735/sentry/pulls)
+[![GitHub License](https://img.shields.io/github/license/arya2004/sentry)](LICENSE)
+  [![Downloads](https://img.shields.io/github/downloads/arya2004/sentry/total.svg)](https://github.com/arya2004/sentry/releases)
+  [![Issues](https://img.shields.io/github/issues/arya2004/sentry.svg)](https://github.com/arya2004/sentry/issues)
+  [![Pull Requests](https://img.shields.io/github/issues-pr/arya2004/sentry.svg)](https://github.com/arya2004/sentry/pulls)
   [![macOS Version](https://img.shields.io/badge/macOS-13.0%2B-blue.svg)](https://www.apple.com/macos/)
 
 <br/>
 
-<a href="https://github.com/monuk7735/sentry/releases"><img src=".github/res/macOS-Download.png" width="160" alt="Download for macOS"/></a>
+<a href="https://github.com/arya2004/sentry/releases"><img src=".github/res/macOS-Download.png" width="160" alt="Download for macOS"/></a>
 
 <br/>
 
@@ -28,6 +28,8 @@
 </div>
 
 <hr>
+
+This fork of [Sentry by Monu Kumar](https://github.com/monuk7735/sentry) was modified by arya2004 on December 17, 2026 to add Frost Mode and use GitHub Releases for manual updates.
 
 ## Features
 
@@ -46,7 +48,7 @@
 - **Resilient Focus** - Aggressively maintains focus to prevent being bypassed by system shortcuts or other apps.
 - **Menu Bar App** - Unobtrusive menu bar extra for instant access to lock screen, caffeine mode, and settings.
 - **Launch at Login** - Optionally start Sentry automatically in the menu bar when you log in to your Mac.
-- **Auto Updates** - Built-in software updates powered by [Sparkle](https://github.com/sparkle-project/Sparkle), with 1-click update checks in the menu bar and Settings.
+- **Updates** - Choose **View Releases** in the menu bar or Settings to download updates for this fork.
 - **SwiftUI & AppKit** - Built natively for high performance on macOS.
 
 ## Global Shortcuts
@@ -95,36 +97,11 @@ Go to Sentry **Settings** → **CLI Tool** tab and click **Install CLI Tool** to
 
 ## Installation
 
-### Homebrew
+1. Download the DMG from [GitHub Releases](https://github.com/arya2004/sentry/releases).
+2. Open the DMG and drag Sentry to Applications.
+3. Launch Sentry from Applications. The app runs in the menu bar.
 
-```bash
-brew install --cask monuk7735/tap/sentry
-```
-
-### Manual Download
-
-1. Download the latest release from [GitHub Releases](https://github.com/monuk7735/sentry/releases).
-2. Move the app to the Applications folder.
-3. Run the app and grant necessary permissions if prompted.
-
-### ⚠️ "Damaged" or "Unidentified Developer" Error?
-
-> If macOS displays a security warning on the first launch:
-
-**Option 1 (Recommended): Allow via System Settings**
-
-1. Open **System Settings** → **Privacy & Security**.
-2. Scroll down to the **Security** section.
-3. Look for "**Sentry** was blocked..." and click **Open Anyway**.
-4. Click **Open** in the confirmation popup.
-
-**Option 2 (Advanced): Run this command in Terminal**
-
-```bash
-xattr -cr /Applications/Sentry.app
-```
-
-This command simply removes the "quarantine" flag that macOS places on apps downloaded from the internet.
+This fork runs outside App Sandbox to support Frost’s system-wide Accessibility input filter. Version 2.3.0 is ad hoc signed and has not been notarized by Apple. macOS may block it on first launch. Verify the checksum against the release before opening the app. If you trust the build, use **System Settings → Privacy & Security → Open Anyway**.
 
 ## Usage
 

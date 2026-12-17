@@ -77,10 +77,9 @@ struct SentryApp: App {
                 }
                 .keyboardShortcut(",", modifiers: .command)
 
-                Button("Check for Updates...") {
-                    updaterManager.checkForUpdates()
+                Button("View Releases...") {
+                    updaterManager.showReleases()
                 }
-                .disabled(!updaterManager.canCheckForUpdates)
 
                 Divider()
 
